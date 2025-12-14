@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Médico Robot IA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #dfe9f3, #ffffff);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        .main-container {
+            width: 95%;
+            margin: 20px auto;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.40);
+            backdrop-filter: blur(12px);
+            border-radius: 15px;
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2.4rem;
+            color: #4d3ca6;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-top: 25px;
+            color: #555;
+            border-left: 5px solid #6c4ccf;
+            padding-left: 10px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px !important;
+            padding: 10px 14px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+        }
+
+        .form-control-cell {
+            border-radius: 10px !important;
+            padding: 10px 10px;
+            font-size: 0.9rem;
+            width: 150px;
+            border: 1px solid #ccc;
+        }
+
+        .form-control:focus,
+        .form-select:focus,
+        .form-control-cell:focus {
+            border-color: #6c4ccf;
+            box-shadow: 0 0 8px rgba(108, 76, 207, 0.3);
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, #6c4ccf, #5236a0);
+            border: none;
+            padding: 14px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            color: #ffffff;
+        }
+
+        .btn-predict:disabled {
+            background: #9b8dd1 !important;
+            cursor: not-allowed;
+            color: #ffffff;
+        }
+
+        .error-msg {
+            color: #ff0033;
+            font-size: 0.85rem;
+            display: none;
+            margin-top: 3px;
+        }
+
+        .alert {
+            animation: fadeInScale 0.3s ease-out;
+        }
+
+        @keyframes fadeInScale {
+            0% {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .form-control,
+        .form-select,
+        .form-control-cell {
+            background: rgba(255, 255, 255, 0.75);
+            transition: all 0.25s ease;
+        }
+
+        .form-control:focus,
+        .form-select:focus,
+        .form-control-cell:focus {
+            background: white;
+            border-color: #6c4ccf;
+            box-shadow: 0 0 12px rgba(108, 76, 207, 0.5);
+        }
+
+        .btn-predict:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(108, 76, 207, 0.4);
+        }
+
+        .main-container {
+            border: 1px solid rgba(108, 76, 207, 0.20);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-predict:hover:enabled {
+            transform: scale(1.05);
+            box-shadow: 0 6px 18px rgba(108, 76, 207, 0.45);
+            color: #ffffff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <div class="text-center mb-4">
+            <h1>Diagnóstico Cardíaco con IA</h1>
+            <p class="text-secondary">Ingrese los parámetros clínicos del paciente para analizar su riesgo cardíaco</p>
+        </div>
+        {% if prediction_text %}
+        <div class="alert alert-{{ color_alerta }} text-center" role="alert">
+            <h3>{{ prediction_text|safe }}</h3>
+            <p>Confianza del modelo: <strong>{{ prob }}</strong></p>
+            {% if recomendacion %}
+            <hr>
+            <p class="mt-2" style="font-size: 0.95rem; color: #333;">
+                {{ recomendacion }}
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+        <form action="/predict" method="post">
+            <!-- Sección 1 -->
+            <div class="section-title mb-3"><i class="fa-solid fa-user-doctor me-2"></i>Datos Personales</div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label>Edad</label>
+                    <input type="number" class="form-control" name="age" required>
+                    <div class="error-msg"></div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label>Sexo</label>
+                    <select class="form-select" name="sex">
+                        <option value="1">Hombre</option>
+                        <option value="0">Mujer</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Sección 2 -->
+            <div class="section-title mb-3"><i class="fa-solid fa-heart-pulse me-2"></i>Signos Vitales</div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>Tipo de Dolor de Pecho</label>
+                    <select class="form-select" name="cp">
+                        <option value="0">Típico (Angina)</option>
+                        <option value="1">Atípico</option>
+                        <option value="2">No Anginal</option>
+                        <option value="3">Asintomático</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Presión Arterial (mm Hg)</label>
+                    <input type="number" class="form-control" name="trestbps" value="120">
+                    <div class="error-msg"></div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Colesterol (mg/dl)</label>
+                    <input type="number" class="form-control" name="chol" value="200">
+                    <div class="error-msg"></div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Azúcar en ayunas > 120?</label>
+                    <select class="form-select" name="fbs">
+                        <option value="0">No</option>
+                        <option value="1">Sí</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Sección 3 -->
+            <div class="section-title mb-3"><i class="fa-solid fa-stethoscope me-2"></i>Exámenes Médicos</div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>ECG Reposo</label>
+                    <select class="form-select" name="restecg">
+                        <option value="0">Normal</option>
+                        <option value="1">Anomalía ST</option>
+                        <option value="2">Hipertrofia</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Ritmo Cardíaco Máx</label>
+                    <input type="number" class="form-control" name="thalach" value="150">
+                    <div class="error-msg"></div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Angina por Ejercicio</label>
+                    <select class="form-select" name="exang">
+                        <option value="0">No</option>
+                        <option value="1">Sí</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Depresión ST (Oldpeak)</label>
+                    <input type="number" step="0.1" class="form-control" name="oldpeak" value="0">
+                    <div class="error-msg"></div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Pendiente ST</label>
+                    <select class="form-select" name="slope">
+                        <option value="2">Ascendente</option>
+                        <option value="1">Plano</option>
+                        <option value="0">Descendente</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Vasos Mayores (0-3)</label>
+                    <select class="form-select" name="ca">
+                        <option value="0">0 vasos</option>
+                        <option value="1">1 vaso</option>
+                        <option value="2">2 vasos</option>
+                        <option value="3">3 vasos</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Talasemia</label>
+                    <select class="form-select" name="thal">
+                        <option value="3">Normal (3)</option>
+                        <option value="2">Defecto Fijo (2)</option>
+                        <option value="1">Defecto Reversible (1)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-predict btn-lg px-5">ANALIZAR PACIENTE</button>
+            </div>
+        </form>
+        <form action="/send_report" method="POST">
+            <input type="text" class="form-control-cell" name="telefono" placeholder="Número WhatsApp" required>
+            <input type="hidden" name="diagnostico" value="{{ prediction_text }}">
+            <input type="hidden" name="probabilidad" value="{{prob | replace('%','') }}">
+            <input type="hidden" name="age" value="{{ request.form.age }}">
+            <input type="hidden" name="sex" value="{{ request.form.sex }}">
+            <input type="hidden" name="cp" value="{{ request.form.cp }}">
+            <input type="hidden" name="trestbps" value="{{ request.form.trestbps }}">
+            <input type="hidden" name="chol" value="{{ request.form.chol }}">
+            <input type="hidden" name="fbs" value="{{ request.form.fbs }}">
+            <input type="hidden" name="restecg" value="{{ request.form.restecg }}">
+            <input type="hidden" name="thalach" value="{{ request.form.thalach }}">
+            <input type="hidden" name="exang" value="{{ request.form.exang }}">
+            <input type="hidden" name="oldpeak" value="{{ request.form.oldpeak }}">
+            <input type="hidden" name="slope" value="{{ request.form.slope }}">
+            <input type="hidden" name="ca" value="{{ request.form.ca }}">
+            <input type="hidden" name="thal" value="{{ request.form.thal }}">
+            <button type="submit" class="btn btn-sm px-3 btn-success">
+                Enviar reporte al paciente
+            </button>
+        </form>
+    </div>
+</body>
+<script>
+    function validar(input, min, max, permitirDecimales = false) {
+        input.addEventListener("input", () => {
+            let val = input.value;
+            const msg = input.parentElement.querySelector(".error-msg");
+            if (val === "") {
+                msg.style.display = "none";
+                verificarFormulario();
+                return;
+            }
+            if (permitirDecimales) {
+                val = val.replace(/[^0-9.]/g, "");
+            } else {
+                val = val.replace(/[^0-9]/g, "");
+            }
+            input.value = val;
+            const num = Number(val);
+            if (isNaN(num)) {
+                msg.style.display = "none";
+                verificarFormulario();
+                return;
+            }
+            if (num < min || num > max) {
+                msg.textContent = `Valor fuera de rango (${min} – ${max}).`;
+                msg.style.display = "block";
+            } else {
+                msg.style.display = "none";
+            }
+            verificarFormulario();
+        });
+        input.addEventListener("blur", () => {
+            const val = input.value;
+            const num = Number(val);
+            const msg = input.parentElement.querySelector(".error-msg");
+            if (val !== "" && (num < min || num > max)) {
+                input.value = "";
+                msg.textContent = `Valor fuera de rango (${min} – ${max}).`;
+                msg.style.display = "block";
+            }
+            verificarFormulario();
+        });
+    }
+    function verificarFormulario() {
+        const btn = document.querySelector(".btn-predict");
+        const inputs = document.querySelectorAll("input[type='number']");
+        for (let input of inputs) {
+            const msg = input.parentElement.querySelector(".error-msg");
+            if (msg && msg.style.display === "block") {
+                btn.disabled = true;
+                return;
+            }
+            if (input.value.trim() === "") {
+                btn.disabled = true;
+                return;
+            }
+        }
+        btn.disabled = false;
+    }
+    validar(document.querySelector('input[name="age"]'), 1, 120);
+    validar(document.querySelector('input[name="trestbps"]'), 40, 260);
+    validar(document.querySelector('input[name="chol"]'), 50, 800);
+    validar(document.querySelector('input[name="thalach"]'), 20, 250);
+    validar(document.querySelector('input[name="oldpeak"]'), 0.0, 8.0, true);
+    verificarFormulario();
+</script>
